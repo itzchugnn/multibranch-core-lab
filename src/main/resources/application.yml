@@ -1,0 +1,76 @@
+server:
+  port: ${APP_PORT:8080}
+  shutdown: graceful
+
+spring:
+  application:
+    name: multibranch-core-lab
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+  datasource:
+    url: jdbc:sqlserver://${DB_HOST:localhost}:${MSSQL_PORT:1433};databaseName=${MSSQL_DB_NAME:MultiBranchLab};encrypt=true;trustServerCertificate=true;applicationName=multibranch-core-lab
+    username: ${MSSQL_APP_USER:lab_app_user}
+    password: ${MSSQL_APP_PASSWORD:AppStrong!Passw0rd2026}
+    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+    hikari:
+      pool-name: MultiBranchHikariPool
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:30}
+      minimum-idle: ${DB_POOL_MIN_IDLE:10}
+      connection-timeout: 5000
+      validation-timeout: 2000
+      idle-timeout: 300000
+      max-lifetime: 1200000
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+    validate-on-migrate: true
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2s
+      lettuce:
+        pool:
+          max-active: 32
+          max-idle: 16
+          min-idle: 4
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+app:
+  concurrency:
+    default-lock-strategy: ${APP_LOCK_STRATEGY:PESSIMISTIC}
+    allow-header-override: false
+    optimistic-max-retries: 5
+    deadlock-max-retries: 4
+    retry-initial-backoff-ms: 20
+  booking:
+    cancellation-cutoff-hours: 2
+  cache:
+    enabled: ${APP_CACHE_ENABLED:true}
+    slot-availability-ttl-seconds: ${APP_CACHE_TTL_SECONDS:60}
+  seed:
+    profile: ${SEED_PROFILE:SMALL}
+    random-seed: ${SEED_RANDOM_SEED:20260401}

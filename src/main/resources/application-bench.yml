@@ -1,0 +1,10 @@
+# Benchmark profile: minimal logging overhead, header override enabled for strategy comparison
+app:
+  concurrency:
+    allow-header-override: true
+
+logging:
+  level:
+    root: WARN
+    com.lab.core: INFO
+    org.springframework.jdbc: WARN

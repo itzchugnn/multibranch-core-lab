@@ -1,0 +1,21 @@
+# Environment secrets
+.env
+.env.local
+
+# Maven & Java build outputs
+target/
+*.jar
+*.war
+*.log
+hs_err_pid*
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Benchmark raw scratch outputs (keep curated evidence in docs/artifacts/)
+docs/artifacts/plans/*.tmp
+docs/artifacts/k6-results/*.tmp
