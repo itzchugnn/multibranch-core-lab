@@ -1,66 +1,66 @@
-# Multi-Branch High-Concurrency Core Backend & MS SQL Server Lab (LAB 1)
+# LAB 1: Hệ thống Backend & MS SQL Server Chịu tải cao cho Chuỗi Đa chi nhánh
 
-Production-grade backend and database engineering lab simulating a **15–20 branch service/fitness chain serving 100,000+ members and ~4.5–5.0 million transactional records**.
+Dự án thực nghiệm thiết kế Backend & Cơ sở dữ liệu chuẩn production, mô phỏng **chuỗi trung tâm dịch vụ / phòng tập 15–20 chi nhánh phục vụ 100.000+ hội viên với ~4,5–5,0 triệu bản ghi giao dịch**.
 
-Designed around reproducible experiments with quantitative before/after evidence across three pillars:
-1. **Concurrency & Data Integrity:** Preventing double booking, lost updates on session deduction, duplicate payments (`Idempotency-Key`), and resolving deadlocks (Lock Ordering + Exponential Backoff), comparing **Pessimistic (`UPDLOCK, ROWLOCK`)** vs **Optimistic (`version INT`)** locking.
-2. **MS SQL Server Query & Index Tuning:** Optimizing 4 heavy multi-branch reporting and deep-pagination queries (`Q1`–`Q4`) from **>1,500 ms to <150 ms** and **≥80% Logical Reads reduction** using Composite, Covering (`INCLUDE`), Filtered Indexes, and Keyset Pagination.
-3. **Redis Caching & k6 Load Testing:** Cache-Aside with deterministic invalidation verified under Read-Heavy (80/20) and Burst Booking (200–500 VUs) workloads.
+Hệ thống được xây dựng xoay quanh các kịch bản thực nghiệm có thể tái lập 100%, kèm số liệu đo đạc định lượng trước/sau tối ưu trên 3 trụ cột chính:
+1. **Kiểm soát đồng thời & Toàn vẹn dữ liệu (Concurrency & Data Integrity):** Ngăn chặn đặt trùng chỗ (Double Booking), mất cập nhật khi trừ lượt (Lost Update), giao dịch thanh toán kép (`Idempotency-Key`) và khắc phục Deadlock (chuẩn hóa thứ tự khóa + Exponential Backoff); đối chiếu thực nghiệm giữa **Pessimistic Locking (`UPDLOCK, ROWLOCK`)** và **Optimistic Locking (`version INT`)**.
+2. **Tối ưu truy vấn & Chỉ mục MS SQL Server (Query & Index Tuning):** Tối ưu 4 truy vấn báo cáo đa chi nhánh & phân trang sâu (`Q1`–`Q4`) từ **>1.500 ms xuống <150 ms** và giảm **≥80% Logical Reads** bằng Composite Index, Covering Index (`INCLUDE`), Filtered Index và Keyset Pagination.
+3. **Redis Caching & Kiểm thử chịu tải k6 (Caching & Load Testing):** Áp dụng chiến lược Cache-Aside kèm vô hiệu hóa cache nhất quán, kiểm chứng dưới tải Đọc nhiều (80/20) và tải Bùng nổ đặt lịch (200–500 VUs).
 
 ---
 
-## Key Benchmark Highlights
+## Điểm nhấn Kết quả Benchmark
 
-> *Status: Phase 1 complete (`V2__core_schema.sql`, LAB 3 Read-Only Views, and `SQLServerBulkCopy` Seeder verified). Benchmark rows below remain `Pending` until Scenarios A–C are executed with raw evidence saved in [`docs/artifacts/`](docs/artifacts/).*
+> *Trạng thái: Đã hoàn tất Giai đoạn 1 (`V2__core_schema.sql`, 4 Read-Only Views cho LAB 3 và Java `SQLServerBulkCopy` Seeder đã được kiểm chứng). Các chỉ số benchmark bên dưới giữ nguyên trạng thái `Pending` cho đến khi thực thi Kịch bản A–C và lưu bằng chứng đo gốc tại [`docs/artifacts/`](docs/artifacts/).*
 
-| Experiment | Metric | Baseline | Optimized | Evidence |
+| Kịch bản thực nghiệm | Chỉ số đo lường | Trước tối ưu (Baseline) | Sau tối ưu (Optimized) | Bằng chứng |
 | :--- | :--- | :---: | :---: | :--- |
-| Scenario A: Last-Slot Booking Race (100 concurrent) | Overbooking count | Pending | Pending (`0` target) | `mvn verify` |
-| Scenario B: `Q1`–`Q4` Analytical & Deep Pagination | Elapsed / Logical Reads | Pending | Pending (`<150ms`, `-80%` reads) | [`docs/BENCHMARK.md`](docs/BENCHMARK.md) |
-| Scenario C: k6 Read-Heavy + Burst Booking | RPS / p95 / 5xx Rate | Pending | Pending | [`docs/artifacts/k6-results/`](docs/artifacts/k6-results/) |
+| Kịch bản A: Tranh chấp chỗ cuối (100 request đồng thời) | Số lượt đặt vượt sức chứa | Pending | Pending (mục tiêu `0`) | `mvn verify` |
+| Kịch bản B: Truy vấn báo cáo & phân trang sâu (`Q1`–`Q4`) | Thời gian / Logical Reads | Pending | Pending (mục tiêu `<150ms`, `-80%` reads) | [`docs/BENCHMARK.md`](docs/BENCHMARK.md) |
+| Kịch bản C: k6 Read-Heavy + Burst Booking | RPS / p95 / Tỷ lệ lỗi 5xx | Pending | Pending | [`docs/artifacts/k6-results/`](docs/artifacts/k6-results/) |
 
 ---
 
-## Tech Stack
+## Ngăn xếp Công nghệ (Tech Stack)
 
 - **Backend:** Java 21 LTS, Spring Boot 3.4, Spring JDBC (`JdbcClient` + `NamedParameterJdbcTemplate`), HikariCP
-- **Database:** MS SQL Server 2022 Developer Edition (RCSI enabled, Query Store enabled), Flyway
+- **Cơ sở dữ liệu:** MS SQL Server 2022 Developer Edition (bật RCSI, bật Query Store), Flyway
 - **Cache:** Redis 7.4 (Spring Data Redis / Lettuce)
-- **Testing & Benchmarking:** JUnit 5, Testcontainers (MSSQL + Redis), `sqlcmd` (`STATISTICS IO/TIME` & `.sqlplan`), Grafana k6
-- **Observability (Optional Profile):** Spring Actuator, Micrometer, Prometheus, Grafana
+- **Kiểm thử & Benchmark:** JUnit 5, Testcontainers (MSSQL + Redis), `sqlcmd` (`STATISTICS IO/TIME` & `.sqlplan`), Grafana k6
+- **Giám sát (Profile tùy chọn):** Spring Actuator, Micrometer, Prometheus, Grafana
 
 ---
 
-## Quickstart & Environment Smoke Test
+## Hướng dẫn Khởi chạy nhanh & Kiểm tra Hạ tầng (Quickstart)
 
-> **Windows 11 + WSL2 Tip:** Clone this repository inside your native WSL2 filesystem (e.g., `~/projects/multibranch-core-lab`) instead of `/mnt/c/...` (NTFS/OneDrive) to avoid 5–10x I/O slowdown during Docker builds and 5M-row benchmarks.
+> **Mẹo cho Windows 11 + WSL2:** Hãy clone repository vào hệ thống tệp gốc của WSL2 (ví dụ: `~/projects/multibranch-core-lab`) thay vì `/mnt/c/...` (NTFS/OneDrive) để tránh suy giảm tốc độ I/O 5–10 lần khi build Docker và benchmark 5 triệu dòng.
 
-### Prerequisites
-- Docker Desktop (WSL2 backend enabled)
-- WSL2 Ubuntu with OpenJDK 21, `make`, `git`, `curl`, `jq` (optional local `mvn`)
-- Azure Data Studio or SSMS (to visually inspect exported `.sqlplan` files)
+### Yêu cầu môi trường
+- Docker Desktop (đã bật WSL2 backend)
+- WSL2 Ubuntu có sẵn OpenJDK 21, `make`, `git`, `curl`, `jq` (tùy chọn cài thêm `mvn` cục bộ)
+- Azure Data Studio hoặc SSMS (để mở trực quan file Execution Plan `.sqlplan`)
 
-### 1. Boot the Core Stack
+### 1. Khởi chạy bộ dịch vụ lõi
 ```bash
 cp .env.example .env
 make up
 ```
 
-### 2. Run the Infrastructure Smoke Check
+### 2. Kiểm tra trạng thái hạ tầng (Smoke Check)
 ```bash
 make smoke
 ```
-Expected verification:
-- `/actuator/health` returns `"status": "UP"` with both `db` and `redis` healthy.
-- `/api/v1/health/smoke` confirms MS SQL Server 2022 Developer Edition, `rcsiEnabled: true`, `queryStoreEnabled: true`, Flyway migrations `V1`–`V2` applied, and Redis read/write round-trip `UP`.
+Kết quả kỳ vọng:
+- `/actuator/health` trả về `"status": "UP"` với cả `db` và `redis` hoạt động khỏe mạnh.
+- `/api/v1/health/smoke` xác nhận MS SQL Server 2022 Developer Edition, `rcsiEnabled: true`, `queryStoreEnabled: true`, Flyway đã áp dụng `V1`–`V2`, và kiểm tra đọc/ghi Redis `UP`.
 
-### 3. Seed Data, Apply LAB 3 Views & Verify Invariants
+### 3. Nạp dữ liệu mẫu, áp dụng Views LAB 3 & kiểm chứng bất biến
 ```bash
-make seed-small    # ~100k deterministic rows + LAB 3 views (use `make seed-full` for ~4.8M benchmark dataset)
-make verify-seed   # Verifies row counts, is_not_trusted=0, distributions, and lab_ai_readonly RBAC
+make seed-small    # Nạp ~100k dòng định danh ổn định + áp dụng Views LAB 3 (dùng `make seed-full` cho bộ ~4,8M dòng benchmark)
+make verify-seed   # Kiểm chứng số dòng, is_not_trusted=0, phân phối giờ cao điểm và quyền RBAC của lab_ai_readonly
 ```
 
-### 4. Verify k6 Runner & Teardown
+### 4. Kiểm tra k6 Runner & Dừng hạ tầng
 ```bash
 make load-smoke
 make down
@@ -68,14 +68,14 @@ make down
 
 ---
 
-## Cross-LAB Compatibility
-- **LAB 2 (Workforce Scheduling):** Pre-structured `Branches`, `Staff`, `StaffSkills`, `StaffEligibleBranches`, and check-in hourly density logs.
-- **LAB 3 (Secure Ops AI Assistant):** 4 PII-free Read-Only Views (`vw_BranchRevenueMonthly`, `vw_CheckInPeakHours`, `vw_SubscriptionStatus`, `vw_SlotUtilization`) exposing `branch_id`, backed by the least-privilege `lab_ai_readonly` SQL login.
+## Tính tương thích liên LAB (Cross-LAB Compatibility)
+- **LAB 2 (Xếp ca nhân sự đa chi nhánh):** Thiết kế sẵn cấu trúc bảng `Branches`, `Staff`, `StaffSkills`, `StaffEligibleBranches` cùng lịch sử mật độ check-in theo khung giờ.
+- **LAB 3 (Trợ lý AI Vận hành an toàn):** Cung cấp sẵn 4 Read-Only Views không chứa PII (`vw_BranchRevenueMonthly`, `vw_CheckInPeakHours`, `vw_SubscriptionStatus`, `vw_SlotUtilization`), mọi view đều lộ `branch_id` cho RBAC và chỉ cấp quyền `SELECT` cho tài khoản tối thiểu `lab_ai_readonly`.
 
 ---
 
-## Documentation
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — System design, concurrency strategies, and locked decisions
-- [`docs/ERD.md`](docs/ERD.md) — Core schema, DB constraints, and LAB 2/3 contract
-- [`docs/BENCHMARK.md`](docs/BENCHMARK.md) — Full experimental methodology and measured results
-- [`docs/TRADE_OFFS.md`](docs/TRADE_OFFS.md) — Engineering trade-off analysis
+## Danh mục Tài liệu
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Kiến trúc hệ thống, chiến lược khóa đồng thời và các quyết định kỹ thuật đã chốt
+- [`docs/ERD.md`](docs/ERD.md) — Sơ đồ ERD lõi, ràng buộc CSDL và hợp đồng liên kết LAB 2/3
+- [`docs/BENCHMARK.md`](docs/BENCHMARK.md) — Phương pháp thực nghiệm và bảng kết quả benchmark đo thực tế
+- [`docs/TRADE_OFFS.md`](docs/TRADE_OFFS.md) — Phân tích các đánh đổi kỹ thuật và ranh giới phạm vi

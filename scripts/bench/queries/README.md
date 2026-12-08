@@ -1,9 +1,9 @@
-# SQL Benchmark Queries (`Q1`–`Q4`)
+# Tập lệnh Truy vấn Benchmark SQL (`Q1`–`Q4`)
 
-Place individual parameterized T-SQL benchmark files here in Phase 2/3:
+Đặt các file truy vấn T-SQL có tham số hóa cho Kịch bản B tại thư mục này ở Giai đoạn 2–3:
 
-- `q1_revenue.sql` — Multi-branch revenue & package count by date range.
-- `q2_peak_hours.sql` — Check-in density by hour of day for a branch over the last 90 days.
-- `q3_expiring_members.sql` — Members nearing expiration or low remaining sessions by branch.
-- `q4_deep_pagination_offset.sql` — Baseline deep pagination (`OFFSET 500000 FETCH NEXT 50 ROWS ONLY`).
-- `q4_deep_pagination_keyset.sql` — Optimized Keyset/Cursor pagination on the same filter & page depth.
+- `q1_revenue.sql` — Báo cáo doanh thu đa chi nhánh & số lượng gói bán ra theo khoảng thời gian.
+- `q2_peak_hours.sql` — Thống kê mật độ check-in theo khung giờ địa phương của một chi nhánh trong 90 ngày gần nhất.
+- `q3_expiring_members.sql` — Danh sách hội viên sắp hết hạn gói hoặc sắp hết lượt theo chi nhánh.
+- `q4_deep_pagination_offset.sql` — Phân trang sâu trạng thái Baseline (`OFFSET 500000 FETCH NEXT 50 ROWS ONLY`).
+- `q4_deep_pagination_keyset.sql` — Phân trang tối ưu bằng Keyset/Cursor trên cùng bộ lọc và độ sâu trang.

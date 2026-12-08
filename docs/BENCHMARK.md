@@ -1,17 +1,17 @@
-# Benchmark & Experimental Results
+# Báo cáo Benchmark & Kết quả Thực nghiệm
 
-> **Integrity Rule:** Every figure in this file MUST come from an actual local run with recorded timestamp, dataset size, hardware/Docker limits, and raw artifacts stored under `docs/artifacts/`. Never insert placeholder estimates as measured results.
+> **Kỷ luật liêm chính số liệu:** Mọi con số trong tài liệu này BẮT BUỘC phải lấy nguyên bản từ một lần chạy thực tế trên máy, có ghi nhận thời điểm chạy, quy mô dữ liệu, giới hạn phần cứng/Docker và lưu đầy đủ file kết quả gốc trong thư mục `docs/artifacts/`. Tuyệt đối không điền số ước lượng thay cho số đo thật.
 
-## 1. Test Environment Metadata
-- **Host:** Windows 11 + WSL2 Ubuntu (16 GB host RAM, WSL2 capped at 10 GB)
-- **Containers:** SQL Server 2022 CU16 (`4.5 GB` / `3 vCPU`, `MSSQL_MEMORY_LIMIT_MB=4096`), Spring Boot App (`1.5 GB` / `2 vCPU`), Redis 7.4 (`384 MB` / `0.5 vCPU`)
-- **Dataset Seed:** `SEED_RANDOM_SEED=20260401`, `SEED_PROFILE=FULL` (~4.8M total rows)
+## 1. Thông số Môi trường Thực nghiệm
+- **Máy chủ local:** Windows 11 + WSL2 Ubuntu (RAM vật lý 16 GB, giới hạn WSL2 tối đa 10 GB)
+- **Giới hạn tài nguyên Container:** SQL Server 2022 CU16 (`4,5 GB` / `3 vCPU`, `MSSQL_MEMORY_LIMIT_MB=4096`), Spring Boot App (`1,5 GB` / `2 vCPU`), Redis 7.4 (`384 MB` / `0,5 vCPU`)
+- **Bộ dữ liệu chuẩn hóa:** `SEED_RANDOM_SEED=20260401`, `SEED_PROFILE=FULL` (~4,8 triệu dòng)
 
-## 2. Scenario A — Concurrency & Idempotency Verification
-*(To be populated after Phase 2/3 integration tests)*
+## 2. Kịch bản A — Kiểm chứng Tranh chấp đồng thời, Idempotency & Deadlock
+*(Sẽ cập nhật sau khi hoàn thành kiểm thử tích hợp ở Giai đoạn 2–3)*
 
-## 3. Scenario B — Query Optimization (`Q1`–`Q4`)
-*(To be populated after Phase 3 `make bench-baseline` vs `make bench-optimized`)*
+## 3. Kịch bản B — Tối ưu Truy vấn & Chỉ mục (`Q1`–`Q4`)
+*(Sẽ cập nhật sau khi chạy `make bench-baseline` so sánh với `make bench-optimized` ở Giai đoạn 3)*
 
-## 4. Scenario C — Pessimistic vs Optimistic & k6 + Redis Load Tests
-*(To be populated after Phase 4 `make load-read` and `make load-burst`)*
+## 4. Kịch bản C — So sánh Pessimistic vs Optimistic & Load Test k6 + Redis
+*(Sẽ cập nhật sau khi chạy `make load-read` và `make load-burst` ở Giai đoạn 4)*

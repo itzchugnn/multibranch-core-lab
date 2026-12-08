@@ -1,20 +1,20 @@
-# Engineering Trade-Offs Log
+# Nhật ký Đánh đổi Kỹ thuật (Engineering Trade-Offs)
 
-> Captures concrete technical trade-offs made across LAB 1 for architectural review and interviews.
+> Ghi nhận các quyết định đánh đổi kiến trúc cụ thể xuyên suốt LAB 1 phục vụ rà soát thiết kế và bảo vệ kỹ thuật / phỏng vấn.
 
-1. **Spring JDBC (`JdbcClient`) vs Spring Data JPA:** Chosen pure Spring JDBC to maintain 1-to-1 visibility into T-SQL locking hints (`UPDLOCK`, `ROWLOCK`), execution plans, and Keyset Pagination without Hibernate proxy/cache side effects.
-2. **RCSI (`READ_COMMITTED_SNAPSHOT ON`) vs Default SQL Server `READ COMMITTED`:** Enabled RCSI so analytical reads (`Q1`–`Q4`) do not acquire shared locks that block check-in/booking writes, while hot write transactions opt into explicit row update locks.
-3. **Explicit `version INT` vs SQL Server `ROWVERSION`:** Chosen `INT` for transparent debugging, clean JSON/JDBC assertions in tests, and portability without binary byte-array conversions.
-4. **Java `SQLServerBulkCopy` vs Python + `bcp`:** Chosen in-repo Java BulkCopy to keep a single runtime toolchain and stream ~4.8M deterministic rows directly into SQL Server without multi-GB intermediate CSV files.
-5. **Facility Presence (`CheckInLogs`) vs Class Attendance (`Bookings.status = 'ATTENDED'`):** Decoupled physical gate entry from studio class attendance so multi-package members (e.g., Gym + Yoga combo) keep a single active facility check-in while still confirming studio classes without double-deducting sessions or violating the open-session unique index.
-6. **Stale Open Session Auto-Close (> 12h or Prior Branch-Local Day):** Automatically closes forgotten check-outs (`checkout_status = 'AUTO_CLOSED'`) with a bounded synthetic `checkout_time` on next check-in rather than permanently locking out the member or skewing average session duration analytics.
-7. **Frozen `PaymentTransactions.amount_paid` + UTC Storage with `Branches.timezone` & `utc_offset_minutes`:** Storing historical paid amounts directly on transactions (with `subscription_id NULL` iff `status = 'FAILED'`) guarantees immutable revenue reporting (`Q1`, `vw_BranchRevenueMonthly`) even when catalog `list_price` changes. Persisting timestamps in UTC while storing IANA `timezone` (for Java `ZoneId`) and `utc_offset_minutes` (used only in `SELECT`/`GROUP BY` projections) keeps all time-range `WHERE` predicates SARGable for Scenario B index seeks.
-8. **Uniform `BranchPackages` Expansion & Post-BulkCopy Trusted Constraints:** Populating all 20 branch mappings in `BranchPackages` for `ALL_BRANCHES` packages eliminates `OR` branches in eligibility `JOIN`s. Running `ALTER TABLE ... WITH CHECK CHECK CONSTRAINT ALL` and `UPDATE STATISTICS` after `SQLServerBulkCopy` guarantees `is_not_trusted = 0` and fresh histograms for the SQL Server Query Optimizer.
+1. **Spring JDBC (`JdbcClient`) so với Spring Data JPA:** Chọn thuần Spring JDBC để nhìn rõ 1-1 từng câu lệnh T-SQL, lock hint (`UPDLOCK`, `ROWLOCK`), Execution Plan và Keyset Pagination mà không bị các hiệu ứng ngầm từ proxy/cache của Hibernate.
+2. **RCSI (`READ_COMMITTED_SNAPSHOT ON`) so với `READ COMMITTED` mặc định của SQL Server:** Bật RCSI để các truy vấn đọc báo cáo (`Q1`–`Q4`) không giữ Shared Lock gây chặn luồng ghi Check-in/Booking, trong khi các giao dịch ghi nóng chủ động xin khóa cập nhật cấp dòng tường minh.
+3. **Cột `version INT` tường minh so với `ROWVERSION` của SQL Server:** Chọn `INT` để dễ đọc khi debug, kiểm tra trực quan qua JSON/JDBC trong test và không phải xử lý chuyển đổi mảng byte nhị phân.
+4. **Java `SQLServerBulkCopy` so với Python + `bcp`:** Viết bộ sinh dữ liệu trực tiếp bằng Java BulkCopy trong cùng repo để thống nhất một toolchain duy nhất và đẩy trực tiếp ~4,8 triệu dòng có seed cố định vào SQL Server mà không cần sinh file CSV trung gian hàng GB.
+5. **Tách Hiện diện tòa nhà (`CheckInLogs`) với Điểm danh lớp (`Bookings.status = 'ATTENDED'`):** Tách hành vi qua cổng chính khỏi điểm danh phòng tập để hội viên dùng combo nhiều gói (ví dụ Gym + Yoga) vẫn chỉ giữ đúng 1 phiên hiện diện tòa nhà đang mở, đồng thời điểm danh lớp mà không trừ lượt lần 2 hay vi phạm Filtered Unique Index.
+6. **Tự động đóng phiên mở quá hạn (> 12 giờ hoặc qua ngày địa phương mới):** Tự đóng các phiên khách quên check-out (`checkout_status = 'AUTO_CLOSED'`) với thời lượng có trần ngay ở lần check-in tiếp theo thay vì khóa cứng hội viên vĩnh viễn hoặc làm méo thống kê thời lượng tập trung bình.
+7. **Đóng băng `PaymentTransactions.amount_paid` + Lưu UTC kèm `Branches.timezone` & `utc_offset_minutes`:** Lưu cứng số tiền thực trả ngay trên giao dịch (với `subscription_id` là `NULL` khi và chỉ khi `status = 'FAILED'`) giúp báo cáo doanh thu (`Q1`, `vw_BranchRevenueMonthly`) bất biến ngay cả khi giá niêm yết `list_price` thay đổi. Lưu toàn bộ timestamp ở UTC kết hợp lưu IANA `timezone` (cho Java `ZoneId`) và `utc_offset_minutes` (chỉ dùng trong `SELECT`/`GROUP BY`) giúp mọi điều kiện lọc thời gian trong `WHERE` luôn giữ SARGable cho Index Seek ở Kịch bản B.
+8. **Nạp đủ 20 dòng `BranchPackages` cho gói `ALL_BRANCHES` & Tái xác thực ràng buộc sau BulkCopy:** Nạp đầy đủ ánh xạ 20 chi nhánh vào `BranchPackages` giúp truy vấn kiểm tra quyền chi nhánh chỉ cần 1 phép `JOIN` đồng nhất (không dùng nhánh `OR`). Chạy `ALTER TABLE ... WITH CHECK CHECK CONSTRAINT ALL` và `UPDATE STATISTICS` ngay sau `SQLServerBulkCopy` đảm bảo `is_not_trusted = 0` và biểu đồ phân phối (histogram) luôn mới cho Query Optimizer.
 
-## Explicit Scope Boundaries (Assumptions / Future Scope Outside LAB 1)
-To stay focused on high-concurrency DB engineering, indexing, and caching without over-engineering business workflows, the following edge cases are intentionally deferred outside LAB 1:
-- **Mistake Grace Period:** Refunding a walk-in session if a member checks out within 5–10 minutes of entering by mistake.
-- **Anti-Fraud Impossible Travel:** Detecting shared membership cards checked in at two distant branches within an impossible travel window.
-- **Subscription Lifecycle Extensions:** Subscription freeze/hold (`FROZEN`), plan upgrades/downgrades, ownership transfers, and early-renewal date stacking.
-- **Mass Class Cancellation:** Instructor-initiated sudden class cancellation triggering bulk booking cancellations and session refunds.
-- **Cross-Branch Travel Buffer:** Enforcing minimum travel-time gaps between two consecutive bookings at different branches.
+## Ranh giới Phạm vi (Giả định / Hướng mở rộng ngoài LAB 1)
+Để tập trung tối đa vào bài toán chịu tải cao, khóa đồng thời, tối ưu chỉ mục và cache mà không làm phình to nghiệp vụ ngoài trọng tâm, các ca biên sau cố ý được đặt ngoài phạm vi cài đặt của LAB 1:
+- **Thời gian ân hạn (Grace Period):** Hoàn lại lượt walk-in nếu hội viên check-out trong vòng 5–10 phút do vào nhầm.
+- **Chống gian lận mượn thẻ (Impossible Travel):** Phát hiện một thẻ hội viên check-in tại hai chi nhánh ở xa nhau trong khoảng thời gian không thể di chuyển kịp.
+- **Mở rộng vòng đời gói dịch vụ:** Bảo lưu/đóng băng gói (`FROZEN`), nâng cấp/hạ gói, chuyển nhượng gói và tự nối ngày khi gia hạn sớm (Stacking).
+- **Hủy lớp hàng loạt từ HLV:** Quy trình HLV hủy lớp đột xuất kéo theo hủy booking và hoàn lượt hàng loạt.
+- **Khoảng đệm di chuyển liên chi nhánh:** Ràng buộc thời gian tối thiểu giữa 2 lớp đặt sát giờ ở 2 chi nhánh khác nhau.
