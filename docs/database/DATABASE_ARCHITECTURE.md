@@ -12,8 +12,8 @@
 
 | Giai đoạn | Thư mục / Tài liệu | Trạng thái |
 | :--- | :--- | :---: |
-| **Phase 0 — Yêu cầu & Ràng buộc (`M1.1`)** | [`00-requirements/requirements_and_constraints.md`](00-requirements/requirements_and_constraints.md) | Đang thảo luận |
-| **Phase 1 — Thiết kế Quan niệm (`M1.2`)** | [`01-conceptual/conceptual_erd.md`](01-conceptual/conceptual_erd.md) | Chờ chốt `M1.1` |
+| **Phase 0 — Yêu cầu & Ràng buộc (`M1.1`)** | [`00-requirements/requirements_and_constraints.md`](00-requirements/requirements_and_constraints.md) | Đã chốt |
+| **Phase 1 — Thiết kế Quan niệm (`M1.2`)** | [`01-conceptual/conceptual_erd.md`](01-conceptual/conceptual_erd.md) | Sẵn sàng bắt đầu |
 | **Phase 2 — Thiết kế Logic & Chuẩn hóa (`M1.3`)** | [`02-logical/logical_normalization.md`](02-logical/logical_normalization.md) | Chờ chốt `M1.2` |
 | **Phase 3A — Phân tích Tải & Bảng Truy xuất (`M1.4`)** | [`03-physical/workload_and_sizing.md`](03-physical/workload_and_sizing.md) | Chờ chốt `M1.3` |
 | **Phase 3B — Thiết kế Vật lý, Tối ưu & Đối chiếu (`M1.5`–`M1.6`)** | [`03-physical/physical_design_and_tuning.md`](03-physical/physical_design_and_tuning.md) | Chờ chốt `M1.4` |
