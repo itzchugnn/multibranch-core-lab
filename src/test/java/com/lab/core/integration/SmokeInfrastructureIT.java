@@ -47,8 +47,7 @@ class SmokeInfrastructureIT {
     registry.add("spring.data.redis.port", () -> REDIS.getMappedPort(6379));
   }
 
-  @Autowired
-  private TestRestTemplate restTemplate;
+  @Autowired private TestRestTemplate restTemplate;
 
   @Test
   @SuppressWarnings("unchecked")

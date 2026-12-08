@@ -72,5 +72,8 @@ app:
     enabled: ${APP_CACHE_ENABLED:true}
     slot-availability-ttl-seconds: ${APP_CACHE_TTL_SECONDS:60}
   seed:
+    run: ${APP_SEED_RUN:false}
     profile: ${SEED_PROFILE:SMALL}
     random-seed: ${SEED_RANDOM_SEED:20260401}
+    reference-date: ${SEED_REFERENCE_DATE:}
+    batch-size: ${SEED_BATCH_SIZE:10000}

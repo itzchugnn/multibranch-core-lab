@@ -9,7 +9,7 @@ COMPOSE := docker compose
 APP_URL := http://localhost:$(or $(APP_PORT),8080)
 
 .PHONY: help env up up-monitoring down clean logs smoke lint format test-unit test-concurrency \
-        db-views seed-small seed-full bench-baseline bench-apply-indexes bench-optimized \
+        db-views seed-small seed-full verify-seed bench-baseline bench-apply-indexes bench-optimized \
         capture-deadlocks load-smoke load-read load-burst
 
 help:
@@ -23,6 +23,10 @@ help:
 	@echo "  make lint / format       Run Spotless + Checkstyle / auto-format Java"
 	@echo "  make test-unit           Run fast unit tests (*Test.java)"
 	@echo "  make test-concurrency    Run Testcontainers integration/concurrency tests (*IT.java)"
+	@echo "  make db-views            Apply LAB 3 Read-Only Views and lab_ai_readonly grants"
+	@echo "  make seed-small          Seed deterministic SMALL dataset (~100k rows) + apply views"
+	@echo "  make seed-full           Seed deterministic FULL dataset (~4.8M rows) + apply views"
+	@echo "  make verify-seed         Verify row counts, trusted constraints, distributions, and RBAC"
 	@echo "  make bench-baseline      Reset non-clustered indexes and benchmark Q1-Q4"
 	@echo "  make bench-apply-indexes Apply tuned Composite/Covering/Filtered indexes"
 	@echo "  make bench-optimized     Benchmark Q1-Q4 after indexing"
@@ -84,10 +88,28 @@ db-views:
 		-i /workspace/sql/views/readonly_views_lab3.sql
 
 seed-small:
-	@echo "[seed] SMALL deterministic seeder (~100k rows) will be implemented in Phase 1."
+	$(COMPOSE) run --rm --no-deps \
+		-e SPRING_MAIN_WEB_APPLICATION_TYPE=none \
+		-e APP_SEED_RUN=true \
+		-e SEED_PROFILE=SMALL \
+		-e JAVA_OPTS="-Xms256m -Xmx768m -XX:+UseG1GC" \
+		app
+	$(MAKE) db-views
 
 seed-full:
-	@echo "[seed] FULL deterministic seeder (~4.8M rows via SQLServerBulkCopy) will be implemented in Phase 1."
+	$(COMPOSE) run --rm --no-deps \
+		-e SPRING_MAIN_WEB_APPLICATION_TYPE=none \
+		-e APP_SEED_RUN=true \
+		-e SEED_PROFILE=FULL \
+		-e JAVA_OPTS="-Xms512m -Xmx1024m -XX:+UseG1GC" \
+		app
+	$(MAKE) db-views
+
+verify-seed:
+	docker exec lab1-mssql /opt/mssql-tools18/bin/sqlcmd \
+		-S localhost -U sa -P "$(MSSQL_SA_PASSWORD)" -d "$(MSSQL_DB_NAME)" -C -b \
+		-v READONLY_USER="$(MSSQL_READONLY_USER)" \
+		-i /workspace/sql/views/verify_phase1_seed_and_rbac.sql
 
 bench-baseline:
 	docker exec lab1-mssql /opt/mssql-tools18/bin/sqlcmd \
