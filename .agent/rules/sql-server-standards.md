@@ -9,8 +9,11 @@ description: Apply when writing or modifying T-SQL migrations, indexes, views, J
 - Enforce critical invariants inside MS SQL Server, never in Java alone:
   - `CHECK (remaining_sessions >= 0)` on `MemberSubscriptions`.
   - `CHECK (booked_count >= 0 AND booked_count <= max_capacity)` on `ScheduleSlots`.
-  - Filtered Unique Index ensuring at most 1 open check-in per member (`WHERE checkout_time IS NULL`).
+  - Filtered Unique Index `Bookings (member_id, slot_id) WHERE status IN ('CONFIRMED', 'ATTENDED')`.
+  - Filtered Unique Indexes on `CheckInLogs`: `(member_id) WHERE checkout_time IS NULL` and `(booking_id) WHERE booking_id IS NOT NULL`.
+  - `PaymentTransactions` nullable `subscription_id` check: `(status = 'FAILED' AND subscription_id IS NULL) OR (status IN ('SUCCESS', 'REFUNDED') AND subscription_id IS NOT NULL)`.
   - Unique constraint on `IdempotencyKeys (member_id, idempotency_key)`.
+  - After bulk loads (`SQLServerBulkCopy`), always run `ALTER TABLE ... WITH CHECK CHECK CONSTRAINT ALL` (ensuring `is_not_trusted = 0`) and `UPDATE STATISTICS`.
 
 ## 2. Concurrency & Locking Discipline
 - Under RCSI, plain `SELECT` does not acquire shared locks. For Pessimistic Locking paths, explicitly use `WITH (UPDLOCK, ROWLOCK)`.

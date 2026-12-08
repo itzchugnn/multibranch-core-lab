@@ -11,7 +11,7 @@ Designed around reproducible experiments with quantitative before/after evidence
 
 ## Key Benchmark Highlights
 
-> *Status: Project scaffold initialized. All rows below will be populated strictly from measured local runs with raw evidence in [`docs/artifacts/`](docs/artifacts/).*
+> *Status: Phase 1 complete (`V2__core_schema.sql`, LAB 3 Read-Only Views, and `SQLServerBulkCopy` Seeder verified). Benchmark rows below remain `Pending` until Scenarios A–C are executed with raw evidence saved in [`docs/artifacts/`](docs/artifacts/).*
 
 | Experiment | Metric | Baseline | Optimized | Evidence |
 | :--- | :--- | :---: | :---: | :--- |
@@ -52,9 +52,15 @@ make smoke
 ```
 Expected verification:
 - `/actuator/health` returns `"status": "UP"` with both `db` and `redis` healthy.
-- `/api/v1/health/smoke` confirms MS SQL Server 2022 Developer Edition, `rcsiEnabled: true`, `queryStoreEnabled: true`, Flyway migration `V1` applied, and Redis read/write round-trip `UP`.
+- `/api/v1/health/smoke` confirms MS SQL Server 2022 Developer Edition, `rcsiEnabled: true`, `queryStoreEnabled: true`, Flyway migrations `V1`–`V2` applied, and Redis read/write round-trip `UP`.
 
-### 3. Verify k6 Runner & Teardown
+### 3. Seed Data, Apply LAB 3 Views & Verify Invariants
+```bash
+make seed-small    # ~100k deterministic rows + LAB 3 views (use `make seed-full` for ~4.8M benchmark dataset)
+make verify-seed   # Verifies row counts, is_not_trusted=0, distributions, and lab_ai_readonly RBAC
+```
+
+### 4. Verify k6 Runner & Teardown
 ```bash
 make load-smoke
 make down
