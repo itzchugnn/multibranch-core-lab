@@ -109,7 +109,7 @@ verify-seed:
 	docker exec lab1-mssql /opt/mssql-tools18/bin/sqlcmd \
 		-S localhost -U sa -P "$(MSSQL_SA_PASSWORD)" -d "$(MSSQL_DB_NAME)" -C -b \
 		-v READONLY_USER="$(MSSQL_READONLY_USER)" \
-		-i /workspace/sql/views/verify_phase1_seed_and_rbac.sql
+		-i /workspace/sql/verification/verify_phase1_seed_and_rbac.sql
 
 bench-baseline:
 	docker exec lab1-mssql /opt/mssql-tools18/bin/sqlcmd \
